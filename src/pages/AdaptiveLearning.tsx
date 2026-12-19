@@ -24,6 +24,7 @@ export default function AdaptiveLearning() {
   },[]);
   const [skill,setSkill]=useState<Skill|undefined>(initialSkill);
   const [task,setTask]=useState<Task|undefined>(()=>chooseTask(readLearner(),Date.now(),undefined,initialSkill,false));
+  useEffect(()=>{if(skill==="listening"&&voice&&!task){const available=chooseTask(learner,Date.now(),undefined,skill,true);if(available)setTask(available);}},[skill,voice,task,learner]);
   const [answer,setAnswer]=useState("");
   useEffect(()=>{setHeard(false);setPlaying(false);setAudioError(false);return()=>{if(task?.audioText&&"speechSynthesis" in window)window.speechSynthesis.cancel();};},[task?.id]);
   const playAudio=()=>{
