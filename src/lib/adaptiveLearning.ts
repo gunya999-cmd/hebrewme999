@@ -40,7 +40,7 @@ export const TASKS: Task[] = [
 const DAY = 86_400_000;
 export const LEARNER_STORAGE_KEY = "hebrew999.adaptive.v1";
 export type Evidence = { attempts:number; correct:number; consecutive:number; lastAt:number; dueAt:number; delayedCorrect:number; firstPass?:boolean; delayedAttempts?:number; delayedPassTracked?:number; repeatAfterMiss?:number; recurringMiss?:number; lastPass?:boolean };
-export type Learner = { version:1; items:Record<string,Evidence> };
+export type Learner = { version:1; items:Record<string,Evidence>; recognitionReports?:{reviewed:number;misses:number} };
 export function emptyLearner(): Learner { return {version:1,items:{}}; }
 export function readLearner(): Learner {
   try {
@@ -52,7 +52,9 @@ export function readLearner(): Learner {
       if (e && ["attempts","correct","consecutive","lastAt","dueAt","delayedCorrect"].every(k => Number.isFinite(e[k]) && e[k]>=0)
         && e.correct<=e.attempts && e.consecutive<=e.correct && e.delayedCorrect<=e.correct) items[task.id]=e;
     }
-    return {version:1,items};
+    const rr=raw.recognitionReports;
+    const recognitionReports=rr && Number.isInteger(rr.reviewed) && Number.isInteger(rr.misses) && rr.misses>=0 && rr.reviewed>=rr.misses ? {reviewed:rr.reviewed,misses:rr.misses}:undefined;
+    return recognitionReports ? {version:1,items,recognitionReports} : {version:1,items};
   } catch { return emptyLearner(); }
 }
 export function persistLearner(learner:Learner): boolean {
@@ -112,4 +114,10 @@ export function learningMetrics(learner:Learner) {
       recurring:acc.recurring+(e.recurringMiss||0),repeatCount:acc.repeatCount+(e.repeatAfterMiss||0)};
   },{attempts:0,correct:0,first:0,firstCount:0,delayed:0,delayedCount:0,recurring:0,repeatCount:0});
   return {production:aggregate(TASKS.filter(t=>t.mode==="production")),recognition:aggregate(TASKS.filter(t=>t.mode==="recognition")),transfer:aggregate(TASKS.filter(t=>t.transfer)),all:aggregate(TASKS)};
+}
+
+export function reportRecognition(missed:boolean):boolean {
+  const learner=readLearner();
+  const prior=learner.recognitionReports||{reviewed:0,misses:0};
+  return persistLearner({...learner,recognitionReports:{reviewed:prior.reviewed+1,misses:prior.misses+(missed?1:0)}});
 }
