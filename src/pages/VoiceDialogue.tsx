@@ -218,6 +218,7 @@ export default function VoiceDialogue() {
   const [aiSpeaking, setAiSpeaking] = useState(false);
   const [transcript, setTranscript] = useState<TranscriptLine[]>([]);
   const lessonSavedRef = useRef(false);
+  const userTurnsRef = useRef(0);
   const [error, setError] = useState<string | null>(null);
   const [currentAiText, setCurrentAiText] = useState("");
   const [currentUserText, setCurrentUserText] = useState("");
@@ -267,6 +268,21 @@ export default function VoiceDialogue() {
   const retryCountRef = useRef(0);
   const retryTimerRef = useRef<number | null>(null);
   const MAX_RETRIES = 2;
+  const sessionActiveRef = useRef(false);
+  const sessionEpochRef = useRef(0);
+  const startupTimerRef = useRef<number | null>(null);
+  const configAbortRef = useRef<AbortController | null>(null);
+  const clearStartupTimer = useCallback(() => {
+    if (startupTimerRef.current !== null) window.clearTimeout(startupTimerRef.current);
+    startupTimerRef.current = null;
+  }, []);
+  const invalidateSession = useCallback(() => {
+    sessionEpochRef.current += 1;
+    sessionActiveRef.current = false;
+    clearStartupTimer();
+    configAbortRef.current?.abort();
+    configAbortRef.current = null;
+  }, [clearStartupTimer]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
@@ -279,7 +295,7 @@ export default function VoiceDialogue() {
       : " Попробуйте начать разговор заново.";
     switch (code) {
       case 1006:
-        return `Соединение разорвано — проверьте интернет.${retrySuffix}`;
+        return `Соединение разорвано (1006) — проверьте интернет.${retrySuffix}`;
       case 1007:
         return `Ошибка протокола (1007): сервер отклонил данные.${retrySuffix}`;
       case 1008:
@@ -515,6 +531,7 @@ export default function VoiceDialogue() {
   // Never let an external translation request delay or hide the Hebrew text.
   const appendTranscript = useCallback((speaker: TranscriptLine["speaker"], hebrew: string) => {
     const id = nextLineIdRef.current++;
+    if (speaker === "user") userTurnsRef.current += 1;
     setTranscript(prev => [...prev, { id, speaker, hebrew, russian: "" }]);
     void translateToRussian(hebrew).then(russian => {
       if (russian) {
@@ -637,8 +654,46 @@ export default function VoiceDialogue() {
   }, [stopSpeechRecognition]);
 
   /* ── Connect to Gemini Live ── */
-  const startSession = useCallback(async (selectedLevel: Level) => {
-    if (connecting || connected) return;
+  const startSession = useCallback(async (selectedLevel: Level, retry = false) => {
+    if (sessionActiveRef.current) return;
+    if (retryTimerRef.current !== null) {
+      window.clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+    if (!retry) {
+      retryCountRef.current = 0;
+      userTurnsRef.current = 0;
+      lessonSavedRef.current = false;
+    }
+    sessionActiveRef.current = true;
+    const epoch = ++sessionEpochRef.current;
+    const isCurrent = () => sessionEpochRef.current === epoch && sessionActiveRef.current;
+    const failStartup = (message: string) => {
+      if (!isCurrent()) return;
+      invalidateSession();
+      interruptPlayback();
+      stopVoiceActivityMonitor();
+      stopSpeechRecognition();
+      clearSilenceWatchdog();
+      const socket = wsRef.current;
+      wsRef.current = null;
+      socket?.close(1000);
+      workletNodeRef.current?.disconnect();
+      workletNodeRef.current = null;
+      sourceRef.current?.disconnect();
+      sourceRef.current = null;
+      streamRef.current?.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+      void audioCtxRef.current?.close().catch(() => {});
+      audioCtxRef.current = null;
+      analyserRef.current = null;
+      setConnected(false);
+      setConnecting(false);
+      setError(message);
+    };
+    startupTimerRef.current = window.setTimeout(() => {
+      failStartup("Не удалось подключиться за 30 секунд. Попробуйте снова.");
+    }, 30000);
 
     setLevel(selectedLevel);
     mutedRef.current = false;
@@ -660,6 +715,7 @@ export default function VoiceDialogue() {
       const audioCtx = createRealtimeAudioContext();
       audioCtxRef.current = audioCtx;
       await audioCtx.resume();
+      if (!isCurrent()) return;
 
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -671,10 +727,17 @@ export default function VoiceDialogue() {
           autoGainControl: true,
         },
       });
+      if (!isCurrent()) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
       streamRef.current = stream;
 
       // Get API key after mic permission to preserve user gesture chain
+      const configAbort = new AbortController();
+      configAbortRef.current = configAbort;
       const configResp = await fetch(getSupabaseFunctionUrl("gemini-voice-config"), {
+        signal: configAbort.signal,
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -684,13 +747,19 @@ export default function VoiceDialogue() {
       });
       if (!configResp.ok) throw new Error("Не удалось получить конфигурацию");
       const { apiKey } = await configResp.json();
+      if (!isCurrent()) return;
+      configAbortRef.current = null;
 
       const inputSampleRate = Math.round(audioCtx.sampleRate);
 
       // Setup AudioWorklet
       const workletUrl = createWorkletBlobUrl();
-      await audioCtx.audioWorklet.addModule(workletUrl);
-      URL.revokeObjectURL(workletUrl);
+      try {
+        await audioCtx.audioWorklet.addModule(workletUrl);
+      } finally {
+        URL.revokeObjectURL(workletUrl);
+      }
+      if (!isCurrent()) return;
       const workletNode = new AudioWorkletNode(audioCtx, "pcm-recorder-processor");
       workletNodeRef.current = workletNode;
 
@@ -716,6 +785,7 @@ export default function VoiceDialogue() {
       wsRef.current = ws;
 
       ws.onopen = () => {
+        if (!isCurrent() || wsRef.current !== ws) return;
         // Send setup message — native audio supports only AUDIO modality;
         // transcription comes via inputAudioTranscription / outputAudioTranscription.
         const setup = {
@@ -757,6 +827,7 @@ export default function VoiceDialogue() {
           const raw = typeof event.data === "string"
             ? event.data
             : await (event.data as Blob).text();
+          if (!isCurrent() || wsRef.current !== ws) return;
           const msg = JSON.parse(raw);
 
           // Setup complete
@@ -765,7 +836,9 @@ export default function VoiceDialogue() {
             setConnecting(false);
             setSpeechStatus("listening");
             setError(null);
-            retryCountRef.current = 0;
+            clearStartupTimer();
+            // A successful handshake is not proof of a stable call. Keep the
+            // retry budget for this call until the user explicitly starts anew.
             geminiTranscriptionSeenRef.current = false;
             userTurnActiveRef.current = false;
             userTextBufferRef.current = "";
@@ -774,7 +847,7 @@ export default function VoiceDialogue() {
             // Start sending audio from worklet → resample to 16kHz (Gemini's preferred input rate).
             const TARGET_INPUT_RATE = 16000;
             workletNode.port.onmessage = (e) => {
-              if (mutedRef.current || !e.data?.pcm) return;
+              if (!isCurrent() || wsRef.current !== ws || mutedRef.current || !e.data?.pcm) return;
               // Keep the microphone streaming while Rachel speaks. Gemini must
               // receive the student's reply/interruption; echo cancellation is
               // enabled on the captured media track.
@@ -890,12 +963,14 @@ export default function VoiceDialogue() {
         if (wsRef.current !== ws) return;
         console.error("[Gemini] WebSocket error:", e);
         setError("Ошибка подключения к голосовому сервису");
-        setConnecting(false);
+        // onclose or the setup timeout owns cleanup; do not permit overlapping starts.
       };
 
       ws.onclose = (e) => {
-        if (wsRef.current !== ws) return;
+        if (!isCurrent() || wsRef.current !== ws) return;
         wsRef.current = null;
+        sessionActiveRef.current = false;
+        clearStartupTimer();
         console.info("[Gemini] WebSocket closed:", e.code, e.reason || "(no reason)");
         flushUserText();
         flushAiText();
@@ -934,7 +1009,7 @@ export default function VoiceDialogue() {
           const delay = 800 * attempt;
           retryTimerRef.current = window.setTimeout(() => {
             retryTimerRef.current = null;
-            startSession(selectedLevel);
+            if (sessionEpochRef.current === epoch) startSession(selectedLevel, true);
           }, delay);
         } else {
           retryCountRef.current = 0;
@@ -943,33 +1018,21 @@ export default function VoiceDialogue() {
       };
 
     } catch (err) {
+      if (!isCurrent()) return;
       console.error("startSession error:", err);
-      interruptPlayback();
-      stopVoiceActivityMonitor();
-      stopSpeechRecognition();
-      wsRef.current?.close(1000);
-      wsRef.current = null;
-      workletNodeRef.current?.disconnect();
-      workletNodeRef.current = null;
-      sourceRef.current?.disconnect();
-      sourceRef.current = null;
-      streamRef.current?.getTracks().forEach(t => t.stop());
-      streamRef.current = null;
-      audioCtxRef.current?.close();
-      audioCtxRef.current = null;
-      analyserRef.current = null;
-      setConnected(false);
-      setError(getMicrophoneErrorMessage(err));
-      setConnecting(false);
+      failStartup(getMicrophoneErrorMessage(err));
     }
-  }, [connected, connecting, micDeviceId, armSilenceWatchdog, enqueueAudio, flushAiText, flushUserText, interruptPlayback, sendRealtimeInput, startSpeechRecognition, startVoiceActivityMonitor, stopVoiceActivityMonitor, stopSpeechRecognition, clearSilenceWatchdog, formatCloseError, markModelActivity, markModelTurnComplete]);
+  }, [micDeviceId, armSilenceWatchdog, enqueueAudio, flushAiText, flushUserText, interruptPlayback, sendRealtimeInput, startVoiceActivityMonitor, stopVoiceActivityMonitor, stopSpeechRecognition, clearSilenceWatchdog, formatCloseError, markModelActivity, markModelTurnComplete, clearStartupTimer, invalidateSession]);
 
   /* ── Disconnect ── */
   const endSession = useCallback(() => {
+    invalidateSession();
+    flushUserText();
+    flushAiText();
     const lesson = LESSONS.find(item => item.id === routeState?.lessonId);
-    if (lesson && !lessonSavedRef.current && transcript.some(line => line.speaker === "user")) {
+    if (lesson && !lessonSavedRef.current && userTurnsRef.current > 0) {
       try {
-        saveAttempt(lesson.id, transcript.filter(line => line.speaker === "user").length, lesson.vocabulary);
+        saveAttempt(lesson.id, userTurnsRef.current, lesson.vocabulary);
         lessonSavedRef.current = true;
       } catch (error) { console.warn("Lesson progress save failed", error); }
     }
@@ -982,21 +1045,21 @@ export default function VoiceDialogue() {
     awaitingModelReplyRef.current = false;
     nudgeAttemptsRef.current = 0;
     geminiTranscriptionSeenRef.current = false;
-    flushUserText();
     lastRecognizedTextRef.current = "";
     stopVoiceActivityMonitor();
     stopSpeechRecognition();
     interruptPlayback();
     sendAudioStreamEnd();
-    wsRef.current?.close(1000);
+    const socket = wsRef.current;
     wsRef.current = null;
+    socket?.close(1000);
     workletNodeRef.current?.disconnect();
     workletNodeRef.current = null;
     sourceRef.current?.disconnect();
     sourceRef.current = null;
     streamRef.current?.getTracks().forEach(t => t.stop());
     streamRef.current = null;
-    audioCtxRef.current?.close();
+    void audioCtxRef.current?.close().catch(() => {});
     audioCtxRef.current = null;
     analyserRef.current = null;
     mutedRef.current = false;
@@ -1006,7 +1069,7 @@ export default function VoiceDialogue() {
     setConnected(false);
     setAiSpeaking(false);
     setConnecting(false);
-  }, [clearSilenceWatchdog, interruptPlayback, sendAudioStreamEnd, stopSpeechRecognition, stopVoiceActivityMonitor, routeState?.lessonId, transcript]);
+  }, [clearSilenceWatchdog, interruptPlayback, sendAudioStreamEnd, stopSpeechRecognition, stopVoiceActivityMonitor, routeState?.lessonId, invalidateSession, flushUserText, flushAiText]);
 
   /* ── Toggle mute ── */
   const toggleMute = useCallback(() => {
@@ -1046,6 +1109,10 @@ export default function VoiceDialogue() {
     return () => {
       document.removeEventListener("visibilitychange", resumeOnForeground);
       window.removeEventListener("pageshow", resumeOnForeground);
+      invalidateSession();
+      if (retryTimerRef.current !== null) window.clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+      clearSilenceWatchdog();
       stopVoiceActivityMonitor();
       stopSpeechRecognition();
       stopPlaybackSource();
@@ -1054,9 +1121,11 @@ export default function VoiceDialogue() {
       wsRef.current = null;
       socket?.close(1000);
       streamRef.current?.getTracks().forEach(t => t.stop());
-      audioCtxRef.current?.close();
+      void audioCtxRef.current?.close().catch(() => {});
+      audioCtxRef.current = null;
+      streamRef.current = null;
     };
-  }, [stopPlaybackSource, stopSpeechRecognition, stopVoiceActivityMonitor]);
+  }, [stopPlaybackSource, stopSpeechRecognition, stopVoiceActivityMonitor, invalidateSession, clearSilenceWatchdog]);
 
   // Auto-start when navigating with autoStart=true (e.g. from custom game pages)
   const autoStartTriedRef = useRef(false);
@@ -1298,7 +1367,11 @@ export default function VoiceDialogue() {
               <Phone className="w-5 h-5" />
               {t("Позвонить Ракель")}
             </Button>
-          ) : null}
+          ) : (
+            <Button variant="outline" size="lg" onClick={endSession}>
+              {t("Отменить подключение")}
+            </Button>
+          )}
         </div>
         {connected && !muted && (
           <div className="mt-3 flex flex-col items-center gap-2">

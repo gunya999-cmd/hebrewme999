@@ -11,6 +11,8 @@ export const languageNames: Record<AppLanguage, string> = {
 
 // Each entry is [English, Hebrew]; Russian is the canonical fallback.
 const translations: Record<string, readonly [string, string]> = {
+  "Отменить подключение": ["Cancel connection", "ביטול החיבור"],
+  "Не удалось подключиться за 30 секунд. Попробуйте снова.": ["Connection timed out after 30 seconds. Try again.", "החיבור לא הצליח תוך 30 שניות. נסו שוב."],
   "Язык приложения": [
     "App language",
     "שפת האפליקציה"

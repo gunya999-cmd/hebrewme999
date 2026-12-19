@@ -177,4 +177,43 @@ describe("Rachel Live voice regression", () => {
     expect(screen.getByText("מה שלומך")).toBeInTheDocument();
     expect(screen.getByRole("alert").textContent).toContain("1008");
   });
+
+  it("limits reconnects to two even when each connection completes setup", async () => {
+    let socket = await startMockCall();
+    for (let retry = 1; retry <= 2; retry++) {
+      act(() => socket.close(1006));
+      await waitFor(() => expect(FakeSocket.sockets).toHaveLength(retry + 1), { timeout: 2200 });
+      socket = FakeSocket.sockets[retry];
+      await act(async () => { socket.open(); socket.emit({ setupComplete: {} }); });
+    }
+    act(() => socket.close(1006));
+    expect(screen.getByRole("alert").textContent).toContain("1006");
+    expect(screen.getByRole("button", { name: "Позвонить Ракель" })).toBeInTheDocument();
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 1000)); });
+    expect(FakeSocket.sockets).toHaveLength(3);
+  }, 10000);
+
+  it("stops a late microphone permission result after the learner cancels", async () => {
+    let resolveStream!: (stream: MediaStream) => void;
+    const stop = vi.fn();
+    const pending = new Promise<MediaStream>(resolve => { resolveStream = resolve; });
+    const getUserMedia = vi.fn(() => pending);
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia } });
+    render(<MemoryRouter initialEntries={[{ pathname: "/voice-dialogue", state: { level: "beginner" } }]}><VoiceDialogue /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: "Позвонить Ракель" }));
+    await waitFor(() => expect(getUserMedia).toHaveBeenCalledOnce());
+    fireEvent.click(screen.getByRole("button", { name: "Отменить подключение" }));
+    await act(async () => { resolveStream({ getTracks: () => [{ stop }] } as unknown as MediaStream); });
+    expect(stop).toHaveBeenCalledOnce();
+    expect(FakeSocket.sockets).toHaveLength(0);
+    expect(screen.getByRole("button", { name: "Позвонить Ракель" })).toBeInTheDocument();
+  });
+
+  it("does not reconnect after leaving the dialogue during retry delay", async () => {
+    const socket = await startMockCall();
+    act(() => socket.close(1006));
+    cleanup();
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 1000)); });
+    expect(FakeSocket.sockets).toHaveLength(1);
+  });
 });
