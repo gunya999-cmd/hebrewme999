@@ -75,6 +75,7 @@ export default function AdaptiveLearning() {
             <p>{L("Новый контекст, первая попытка","Transfer, first attempt","הקשר חדש, ניסיון ראשון")}: <strong>{ratio(metrics.transfer.first,metrics.transfer.firstCount)}</strong></p>
             <p>{L("Проверки через день и позже","Delayed success (≥1 day)","הצלחה אחרי יום לפחות")}: <strong>{ratio(metrics.all.delayed,metrics.all.delayedCount)}</strong></p>
             <p>{L("Повторные несовпадения после ошибки","Repeated misses after a miss","אי התאמות חוזרות")}: <strong>{ratio(metrics.all.recurring,metrics.all.repeatCount)}</strong></p>
+            <p>{L("Ошибки распознавания по вашей проверке","Recognition errors you reported","שגיאות זיהוי לפי בדיקתך")}: <strong>{ratio(learner.recognitionReports?.misses||0,learner.recognitionReports?.reviewed||0)}</strong></p>
             <p className="text-xs text-slate-600">{L("Новые показатели считаются с момента обновления. Не являются оценкой уровня или произношения.","New metrics are tracked from this update, not a proficiency or pronunciation rating.","המדדים החדשים נספרים מהעדכון ואינם דירוג רמה או הגייה.")}</p>
           </div><div className="space-y-3">{(Object.keys(SKILLS) as Skill[]).map(id=>{
             const e=skillEvidence(learner,id);
