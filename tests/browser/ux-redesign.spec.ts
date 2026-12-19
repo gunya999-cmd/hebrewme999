@@ -237,3 +237,21 @@ test("post-call skill deep link and new Israeli scenarios are accessible",async(
   await page.getByRole("combobox",{name:"Язык приложения"}).selectOption("en");
   await expect(page.getByRole("button",{name:/At the bank/})).toBeVisible();
 });
+
+test("listening does not score until local Hebrew playback completes",async({page})=>{
+  await page.addInitScript(()=>{
+    Object.defineProperty(window,"speechSynthesis",{configurable:true,value:{
+      getVoices:()=>[{lang:"he-IL",localService:true}],addEventListener:()=>{},removeEventListener:()=>{},cancel:()=>{},
+      speak:(u:{onend?:()=>void})=>setTimeout(()=>u.onend?.(),0),
+    }});
+    Object.defineProperty(window,"SpeechSynthesisUtterance",{configurable:true,value:class { constructor(public text:string){} }});
+  });
+  await page.goto("/my-course");
+  await page.getByLabel("Навык").selectOption("listening");
+  await expect(page.getByRole("button",{name:"יש לי תור מחר"})).toBeDisabled();
+  await page.getByRole("button",{name:"Прослушать",exact:true}).click();
+  await expect(page.getByRole("button",{name:"יש לי תור מחר"})).toBeEnabled();
+  await page.getByRole("button",{name:"יש לי תור מחר"}).click();
+  await page.getByRole("button",{name:"Проверить",exact:true}).click();
+  await expect(page.getByRole("status")).toContainText("Целевая форма верна");
+});

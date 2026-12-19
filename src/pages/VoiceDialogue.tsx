@@ -210,6 +210,7 @@ export default function VoiceDialogue() {
     customInstruction?: string;
     customGreet?: string;
     customTitle?: string;
+    practiceSkill?: string;
     lessonId?: string;
   } | null;
   const [level, setLevel] = useState<Level | null>(routeState?.level ?? null);
@@ -223,7 +224,7 @@ export default function VoiceDialogue() {
   const [transcript, setTranscript] = useState<TranscriptLine[]>([]);
   const [editing, setEditing] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
-  const [recallSkill, setRecallSkill] = useState("");
+  const [recallSkill, setRecallSkill] = useState(routeState?.practiceSkill || "");
   const lessonSavedRef = useRef(false);
   const userTurnsRef = useRef(0);
   const [error, setError] = useState<string | null>(null);
@@ -1166,7 +1167,7 @@ export default function VoiceDialogue() {
             <h2 className="text-xl font-bold text-foreground">{t("Ракель")}</h2>
             <p className="text-sm text-muted-foreground mt-1">{t("Голосовой диалог на иврите в реальном времени")}</p>
             <p className="text-xs text-muted-foreground mt-2 max-w-xs">
-              {t("Говорите с Ракель голосом только на иврите. Можно перебивать в любой момент. Перевод на русский появляется в текстовом окне.")}
+              {L("Говорите на иврите. Если не хватает слова, попробуйте вставить русское. Расшифровку можно исправить; распознавание смешанной речи зависит от голосового сервиса.","Speak Hebrew, inserting a Russian word when needed. Edit the transcript if needed; mixed-language recognition depends on the voice service.","דברו בעברית. אם חסרה מילה, אפשר לנסות לשלב מילה ברוסית. ניתן לערוך את התמלול; הזיהוי תלוי בשירות הקולי.")}
             </p>
           </div>
           <div className="w-full max-w-sm space-y-3">
@@ -1346,6 +1347,7 @@ export default function VoiceDialogue() {
             <option value="syntax">{L("Порядок слов","Sentence structure","מבנה המשפט")}</option>
             <option value="binyan">{L("Биньяны","Verb patterns","בניינים")}</option>
             <option value="vocabulary">{L("Лексика","Vocabulary","אוצר מילים")}</option>
+            <option value="listening">{L("Аудирование","Listening","הבנת הנשמע")}</option>
           </select>
           <Button onClick={()=>navigate("/my-course"+(recallSkill?"?skill="+recallSkill:""))}>{L("Проверить навык","Check skill","בדיקת מיומנות")}</Button>
         </section>}

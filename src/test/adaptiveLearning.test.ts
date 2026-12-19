@@ -52,4 +52,11 @@ describe("adaptive practice evidence",()=>{
    expect(m.all.recurring).toBe(1);
    expect(m.all.repeatCount).toBe(2);
  });
+ it("uses requested locale for vocabulary recognition and excludes unsupported audio",()=>{
+   const t=TASKS.find(t=>t.id==="vocab-recognition-commission")!;
+   expect(isCorrect(t,"fee","en")).toBe(true);
+   expect(isCorrect(t,"комиссия","en")).toBe(false);
+   expect(chooseTask(emptyLearner(),0,undefined,"listening",false)).toBeUndefined();
+   expect(chooseTask(emptyLearner(),0,undefined,"listening",true)?.audioText).toBeTruthy();
+ });
 });

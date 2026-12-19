@@ -232,4 +232,26 @@ describe("Rachel Live voice regression", () => {
     fireEvent.click(screen.getByRole("button", { name: "Завершить разговор" }));
     expect(screen.getByRole("heading", { name: "Закрепить после разговора" })).toBeInTheDocument();
   });
+  it("does not connect if microphone permission is denied", async () => {
+    Object.defineProperty(navigator,"mediaDevices",{configurable:true,value:{getUserMedia:vi.fn().mockRejectedValue({name:"NotAllowedError"})}});
+    render(<MemoryRouter initialEntries={[{pathname:"/voice-dialogue",state:{level:"beginner"}}]}><VoiceDialogue/></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button",{name:"Позвонить Ракель"}));
+    await waitFor(()=>expect(screen.getByRole("alert")).toHaveTextContent("Доступ к микрофону запрещён"));
+    expect(FakeSocket.sockets).toHaveLength(0);
+    expect(screen.getByRole("button",{name:"Позвонить Ракель"})).toBeEnabled();
+  });
+
+  it("returns to a retryable state when the setup handshake never completes", async () => {
+    vi.useFakeTimers();
+    try {
+      render(<MemoryRouter initialEntries={[{pathname:"/voice-dialogue",state:{level:"beginner"}}]}><VoiceDialogue/></MemoryRouter>);
+      fireEvent.click(screen.getByRole("button",{name:"Позвонить Ракель"}));
+      await act(async()=>{await vi.advanceTimersByTimeAsync(1);});
+      expect(FakeSocket.sockets).toHaveLength(1);
+      await act(async()=>{FakeSocket.sockets[0].open();await vi.advanceTimersByTimeAsync(30000);});
+      expect(screen.getByRole("alert")).toHaveTextContent("Не удалось подключиться за 30 секунд");
+      expect(screen.getByRole("button",{name:"Позвонить Ракель"})).toBeEnabled();
+      expect(FakeSocket.sockets[0].readyState).toBe(3);
+    } finally {vi.useRealTimers();}
+  });
 });
