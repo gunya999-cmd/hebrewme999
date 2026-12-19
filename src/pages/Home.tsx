@@ -1,6 +1,7 @@
 import { useLanguage } from "@/lib/i18n";
 import { ArrowRight, BookOpen, CheckCircle2, ChevronRight, Flame, Gamepad2, GraduationCap, Layers3, MessageCircle, Mic2, RotateCcw, Sparkles, Target, Volume2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { TASKS, readLearner } from "@/lib/adaptiveLearning";
 import { useLearning } from "@/hooks/useLearning";
 import { VERB_DROPS_SEED } from "@/data/verbDrops";
 
@@ -23,6 +24,8 @@ export default function Home() {
   const total = VERB_DROPS_SEED.length;
   const progressPercent = total > 0 ? Math.min(100, Math.round((learnedCount / total) * 100)) : 0;
   const todayDone = stats.newLearned;
+  const learner = readLearner();
+  const courseDue = TASKS.filter(task=>learner.items[task.id]?.dueAt<=Date.now()).length;
   const dueCount = Object.values(progress).filter(item =>
     item.level >= 1 && !!item.nextReview && Date.parse(item.nextReview) <= Date.now(),
   ).length;
@@ -42,7 +45,7 @@ export default function Home() {
         </header>
 
         <button type="button" onClick={() => navigate("/my-course")} className={"mt-5 flex w-full items-center justify-between gap-3 rounded-2xl border border-indigo-200 bg-white p-4 text-start " + actionFocus}>
-          <span><span className="block font-bold text-indigo-800">{language === "ru" ? "Мой курс" : language === "he" ? "הקורס שלי" : "My course"}</span><span className="mt-1 block text-sm text-slate-600">{language === "ru" ? "Персональные задания и повторение" : language === "he" ? "משימות אישיות וחזרה" : "Personal tasks and spaced review"}</span></span>
+          <span><span className="block font-bold text-indigo-800">{language === "ru" ? "Мой курс" : language === "he" ? "הקורס שלי" : "My course"}</span><span className="mt-1 block text-sm text-slate-600">{language === "ru" ? "Персональные задания и повторение" : language === "he" ? "משימות אישיות וחזרה" : "Personal tasks and spaced review"} · {language === "ru" ? "К повторению" : language === "he" ? "לחזרה" : "Due"}: {courseDue}</span></span>
           <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0"/>
         </button>
         <section className="mt-7 overflow-hidden rounded-[2rem] bg-[#202750] text-white shadow-[0_18px_50px_rgba(27,37,79,0.17)] md:mt-9">
