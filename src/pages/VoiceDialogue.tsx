@@ -295,7 +295,7 @@ export default function VoiceDialogue() {
       : " Попробуйте начать разговор заново.";
     switch (code) {
       case 1006:
-        return `Соединение разорвано — проверьте интернет.${retrySuffix}`;
+        return `Соединение разорвано (1006) — проверьте интернет.${retrySuffix}`;
       case 1007:
         return `Ошибка протокола (1007): сервер отклонил данные.${retrySuffix}`;
       case 1008:
@@ -967,7 +967,7 @@ export default function VoiceDialogue() {
       };
 
       ws.onclose = (e) => {
-        if (wsRef.current !== ws) return;
+        if (!isCurrent() || wsRef.current !== ws) return;
         wsRef.current = null;
         sessionActiveRef.current = false;
         clearStartupTimer();
@@ -1050,8 +1050,9 @@ export default function VoiceDialogue() {
     stopSpeechRecognition();
     interruptPlayback();
     sendAudioStreamEnd();
-    wsRef.current?.close(1000);
+    const socket = wsRef.current;
     wsRef.current = null;
+    socket?.close(1000);
     workletNodeRef.current?.disconnect();
     workletNodeRef.current = null;
     sourceRef.current?.disconnect();
