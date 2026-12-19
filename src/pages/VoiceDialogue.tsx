@@ -1347,6 +1347,7 @@ export default function VoiceDialogue() {
             <option value="syntax">{L("Порядок слов","Sentence structure","מבנה המשפט")}</option>
             <option value="binyan">{L("Биньяны","Verb patterns","בניינים")}</option>
             <option value="vocabulary">{L("Лексика","Vocabulary","אוצר מילים")}</option>
+            <option value="listening">{L("Аудирование","Listening","הבנת הנשמע")}</option>
           </select>
           <Button onClick={()=>navigate("/my-course"+(recallSkill?"?skill="+recallSkill:""))}>{L("Проверить навык","Check skill","בדיקת מיומנות")}</Button>
         </section>}
