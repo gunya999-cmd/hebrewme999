@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { MemoryRouter } from "react-router-dom";
 import VoiceDialogue from "@/pages/VoiceDialogue";
 
-vi.mock("@/lib/i18n", () => ({ useLanguage: () => ({ t: (text: string) => text }) }));
+vi.mock("@/lib/i18n", () => ({ useLanguage: () => ({ t: (text: string) => text, language: "ru" }) }));
 vi.mock("@/lib/env", () => ({
   isSupabaseConfigured: true,
   SUPABASE_CONFIG_ERROR: "",
@@ -215,5 +215,21 @@ describe("Rachel Live voice regression", () => {
     cleanup();
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 1000)); });
     expect(FakeSocket.sockets).toHaveLength(1);
+  });
+  it("corrects recognition locally without replacing the original model turn", async () => {
+    const socket = await startMockCall();
+    await act(async () => {
+      socket.emit({ serverContent: { inputTranscription: { text: "אני למוד" } } });
+      socket.emit({ serverContent: { turnComplete: true } });
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Исправить распознавание" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Исправить расшифровку" }), { target: { value: "אני לומד" } });
+    const before = socket.sent.length;
+    fireEvent.click(screen.getByRole("button", { name: "Сохранить текст" }));
+    expect(screen.getByText("אני לומד")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Текст уточнён вами" })).toBeInTheDocument();
+    expect(socket.sent.length).toBe(before);
+    fireEvent.click(screen.getByRole("button", { name: "Завершить разговор" }));
+    expect(screen.getByRole("heading", { name: "Закрепить после разговора" })).toBeInTheDocument();
   });
 });
