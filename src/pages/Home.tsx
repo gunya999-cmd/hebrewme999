@@ -41,6 +41,10 @@ export default function Home() {
           </div>
         </header>
 
+        <button type="button" onClick={() => navigate("/my-course")} className={"mt-5 flex w-full items-center justify-between gap-3 rounded-2xl border border-indigo-200 bg-white p-4 text-start " + actionFocus}>
+          <span><span className="block font-bold text-indigo-800">{language === "ru" ? "Мой курс" : language === "he" ? "הקורס שלי" : "My course"}</span><span className="mt-1 block text-sm text-slate-600">{language === "ru" ? "Персональные задания и повторение" : language === "he" ? "משימות אישיות וחזרה" : "Personal tasks and spaced review"}</span></span>
+          <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0"/>
+        </button>
         <section className="mt-7 overflow-hidden rounded-[2rem] bg-[#202750] text-white shadow-[0_18px_50px_rgba(27,37,79,0.17)] md:mt-9">
           <div className="grid gap-6 p-6 sm:p-8 md:grid-cols-[1.4fr_0.8fr] md:items-center md:p-10">
             <div>

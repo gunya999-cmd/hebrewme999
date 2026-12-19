@@ -211,3 +211,18 @@ test("pronoun cards show contextual translations, not nominative subject labels"
   await expect(page.getByText("во мне", { exact: true })).toBeVisible();
   await expect(page.getByText("я", { exact: true })).toHaveCount(0);
 });
+
+test("adaptive course records a target form and preserves it on reload",async({page})=>{
+  await page.goto("/");
+  await page.getByRole("button",{name:/Мой курс/}).click();
+  await expect(page).toHaveURL(/my-course$/);
+  await expect(page.getByRole("heading",{name:"Мой курс"})).toBeVisible();
+  await page.getByRole("textbox",{name:"Ответ на иврите"}).fill("הלכתי");
+  await page.getByRole("button",{name:"Проверить",exact:true}).click();
+  await expect(page.getByRole("status")).toContainText("Целевая форма верна");
+  await page.reload();
+  await expect(page.getByText("Совпадений: 1/1", {exact:false})).toBeVisible();
+  await page.getByRole("combobox",{name:"Язык приложения"}).selectOption("he");
+  await expect(page.getByRole("heading",{name:"הקורס שלי"})).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("dir","rtl");
+});
