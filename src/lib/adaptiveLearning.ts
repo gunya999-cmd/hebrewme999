@@ -2,7 +2,7 @@
 export type Skill = "tense" | "gender" | "preposition" | "pronoun" | "syntax" | "binyan" | "vocabulary" | "listening";
 export type Locale = "ru" | "en" | "he";
 export type Localized = Record<Locale, string>;
-export type Task = { id: string; skill: Skill; mode: "production" | "recognition"; prompt: Localized; context: string; answers: string[]; choices?: string[]; explanation: Localized; route: string; transfer?: boolean };
+export type Task = { id: string; skill: Skill; mode: "production" | "recognition"; prompt: Localized; context: string; answers: string[]; choices?: string[]; explanation: Localized; route: string; transfer?: boolean; audioText?:string; localizedChoices?:Record<Locale,string[]>; localizedAnswers?:Record<Locale,string[]> };
 export const SKILLS: Record<Skill, Localized> = {
   tense: {ru:"Времена глаголов",en:"Verb tenses",he:"זמני פועל"},
   gender: {ru:"Согласование рода",en:"Gender agreement",he:"התאמת מין"},
@@ -36,6 +36,12 @@ export const TASKS: Task[] = [
   {id:"transfer-syntax",skill:"syntax",mode:"production",transfer:true,prompt:L("Я открыл дверь. Вставьте показатель определённого дополнения.","I opened the door. Fill the definite object marker.","השלימו את מילת היחס לפני מושא מיודע."),context:"פתחתי ___ הדלת.",answers:["את"],explanation:L("Перед определённым дополнением: את.","Before a definite direct object: את.","לפני מושא ישיר מיודע: את."),route:"/prepositions"},
   {id:"transfer-binyan",skill:"binyan",mode:"production",transfer:true,prompt:L("Напишите название биньяна глагола לספר.","Write the name of the verb pattern of לספר.","כתבו את שם הבניין של לספר."),context:"לספר",answers:["פיעל"],explanation:L("לספר — пиэль (פיעל).","לספר — Pi'el.","לספר שייך לפיעל."),route:"/games/guess-binyan"},
   {id:"transfer-vocab",skill:"vocabulary",mode:"production",transfer:true,prompt:L("У меня назначен приём на завтра. Вставьте слово приём.","I have an appointment tomorrow. Fill 'appointment'.","השלימו את המילה המתאימה לפגישה במרפאה."),context:"יש לי ___ למחר.",answers:["תור"],explanation:L("יש לי תור — у меня запись на приём.","יש לי תור means I have an appointment.","תור הוא מועד שנקבע מראש."),route:"/street-talk"},
+  {id:"vocab-recognition-commission",skill:"vocabulary",mode:"recognition",prompt:L("Выберите значение слова.","Choose the meaning of the word.","בחרו את פירוש המילה."),context:"עמלה",answers:["комиссия"],localizedChoices:{ru:["комиссия","встреча","остановка"],en:["fee","meeting","stop"],he:["תשלום על שירות","מפגש","תחנה"]},localizedAnswers:{ru:["комиссия"],en:["fee"],he:["תשלום על שירות"]},explanation:L("עמלה — комиссия за услугу.","עמלה means a service fee.","עמלה היא תשלום על שירות."),route:"/street-talk"},
+  {id:"vocab-recall-commission",skill:"vocabulary",mode:"production",prompt:L("Напишите по-ивритски: комиссия за услугу.","Write in Hebrew: a service fee.","כתבו את המילה לתשלום על שירות."),context:"___",answers:["עמלה"],explanation:L("עמלה — комиссия.","עמלה means fee.","עמלה היא תשלום על שירות."),route:"/street-talk"},
+  {id:"vocab-recognition-delay",skill:"vocabulary",mode:"recognition",prompt:L("Выберите значение слова.","Choose the meaning of the word.","בחרו את פירוש המילה."),context:"עיכוב",answers:["задержка"],localizedChoices:{ru:["встреча","задержка","возврат"],en:["meeting","delay","refund"],he:["מפגש","איחור","החזר"]},localizedAnswers:{ru:["задержка"],en:["delay"],he:["איחור"]},explanation:L("עיכוב — задержка.","עיכוב means delay.","עיכוב הוא איחור או השהיה."),route:"/street-talk"},
+  {id:"vocab-recall-delay",skill:"vocabulary",mode:"production",prompt:L("Заполните: возникла задержка.","Complete: there is a delay.","השלימו מילה שמשמעותה השהיה."),context:"יש ___.",answers:["עיכוב","איחור"],explanation:L("עיכוב / איחור — задержка.","עיכוב or איחור means delay.","עיכוב או איחור מציינים השהיה."),route:"/street-talk"},
+  {id:"listening-time",skill:"listening",mode:"recognition",prompt:L("Прослушайте и выберите услышанную фразу.","Listen and select the phrase you hear.","האזינו ובחרו את המשפט ששמעתם."),context:"",audioText:"יש לי תור מחר",answers:["יש לי תור מחר"],choices:["יש לי תור היום","יש לי תור מחר","אין לי תור מחר"],explanation:L("מחר — завтра.","מחר means tomorrow.","מחר — ביום הבא."),route:"/street-talk"},
+  {id:"listening-where",skill:"listening",mode:"recognition",prompt:L("Прослушайте и выберите услышанную фразу.","Listen and select the phrase you hear.","האזינו ובחרו את המשפט ששמעתם."),context:"",audioText:"איפה תחנת הרכבת",answers:["איפה תחנת הרכבת"],choices:["איפה תחנת האוטובוס","איפה תחנת הרכבת","מתי מגיעה הרכבת"],explanation:L("תחנת הרכבת — железнодорожная станция.","תחנת הרכבת means train station.","תחנת הרכבת היא המקום שבו עולים ויורדים נוסעים."),route:"/street-talk"},
 ];
 const DAY = 86_400_000;
 export const LEARNER_STORAGE_KEY = "hebrew999.adaptive.v1";
@@ -66,8 +72,8 @@ export function eraseLearner():boolean {
 export function normalizeAnswer(value:string):string {
   return value.trim().normalize("NFC").replace(/[\u0591-\u05BD\u05BF-\u05C7]/g,"").replace(/[\u200e\u200f\u202a-\u202e]/g,"").replace(/[.!?,;:״׳'"]+$/g,"").trim().replace(/\s+/g," ");
 }
-export function isCorrect(task:Task,answer:string):boolean {
-  return task.answers.some(a=>normalizeAnswer(a)===normalizeAnswer(answer));
+export function isCorrect(task:Task,answer:string,locale:Locale="ru"):boolean {
+  return (task.localizedAnswers?.[locale]||task.answers).some(a=>normalizeAnswer(a)===normalizeAnswer(answer));
 }
 export function recordEvidence(learner:Learner, task:Task, pass:boolean, now=Date.now()):Learner {
   const old=learner.items[task.id];
@@ -89,8 +95,8 @@ export function recordEvidence(learner:Learner, task:Task, pass:boolean, now=Dat
   };
   return {...learner,items:{...learner.items,[task.id]:evidence}};
 }
-export function chooseTask(learner:Learner,now=Date.now(),exclude?:string,preferred?:Skill):Task|undefined {
-  const available=TASKS.filter(t=>t.id!==exclude && (!preferred||t.skill===preferred));
+export function chooseTask(learner:Learner,now=Date.now(),exclude?:string,preferred?:Skill,allowAudio=true):Task|undefined {
+  const available=TASKS.filter(t=>t.id!==exclude && (allowAudio||!t.audioText) && (!preferred||t.skill===preferred));
   const due=available.filter(t=>learner.items[t.id] && learner.items[t.id].dueAt<=now)
     .sort((a,b)=>learner.items[a.id].dueAt-learner.items[b.id].dueAt);
   if(due.length)return due[0];
@@ -113,7 +119,7 @@ export function learningMetrics(learner:Learner) {
       delayed:acc.delayed+(e.delayedPassTracked||0),delayedCount:acc.delayedCount+(e.delayedAttempts||0),
       recurring:acc.recurring+(e.recurringMiss||0),repeatCount:acc.repeatCount+(e.repeatAfterMiss||0)};
   },{attempts:0,correct:0,first:0,firstCount:0,delayed:0,delayedCount:0,recurring:0,repeatCount:0});
-  return {production:aggregate(TASKS.filter(t=>t.mode==="production")),recognition:aggregate(TASKS.filter(t=>t.mode==="recognition")),transfer:aggregate(TASKS.filter(t=>t.transfer)),all:aggregate(TASKS)};
+  return {production:aggregate(TASKS.filter(t=>t.mode==="production")),recognition:aggregate(TASKS.filter(t=>t.mode==="recognition")),transfer:aggregate(TASKS.filter(t=>t.transfer)),vocabRecall:aggregate(TASKS.filter(t=>t.skill==="vocabulary"&&t.mode==="production")),vocabRecognition:aggregate(TASKS.filter(t=>t.skill==="vocabulary"&&t.mode==="recognition")),all:aggregate(TASKS)};
 }
 
 export function reportRecognition(missed:boolean):boolean {
