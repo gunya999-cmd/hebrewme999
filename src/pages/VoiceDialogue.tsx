@@ -20,6 +20,7 @@ interface TranscriptLine {
   speaker: "miriam" | "user";
   hebrew: string;
   russian: string;
+  corrected?: string;
 }
 
 const LEVELS: { id: Level; label: string; emoji: string; desc: string }[] = [
@@ -33,12 +34,12 @@ const LEVELS: { id: Level; label: string; emoji: string; desc: string }[] = [
 // רחל חייבת לתקן בעדינות. תמיד פתחי את התיקון באחת מהפתיחות הבאות בעברית בלבד:
 // «נכון לומר…», «עדיף לומר…», או «נכון להגיד…». מיד אחרי הפתיחה — אִמרי את הצורה הנכונה במלואה,
 // ואז המשיכי את השיחה בשאלה קצרה. אל תשתמשי באנגלית או ברוסית כשאת מתקנת.
-const CORRECTION_RULE = ` חשוב מאוד: כאשר התלמיד טועה (בדקדוק, בהגייה, בבחירת מילה, במין/מספר/זמן הפועל או במילת יחס) — תקני אותו תמיד, אך בעדינות. פתחי את התיקון באחת מהצורות הבאות בעברית בלבד: «נכון לומר…», «עדיף לומר…» או «נכון להגיד…», ומיד אחר כך אמרי את הצורה הנכונה המלאה. אחרי התיקון המשיכי את השיחה בשאלה קצרה. אם המשפט נכון — אל תתקני, רק עודדי והמשיכי. אסור להשתמש ברוסית או באנגלית גם בזמן התיקון.`;
+const CORRECTION_RULE = ` תקני בעדינות רק טעויות ברורות שמשנות משמעות או חוזרות. אל תקטעי באמצע משפט. תני את הצורה הנכונה ובקשי מהתלמיד להשתמש בה במשפט חדש. אם לא שמעת היטב, בקשי לחזור; אל תתייחסי לחוסר ודאות בזיהוי הדיבור כשגיאה של התלמיד. אם התלמיד משלב מילה ברוסית, הציעי את המילה בעברית והמשיכי בשיחה. הסבירי ברוסית בקצרה רק אם התלמיד מבקש.`;
 
 const LEVEL_INSTRUCTIONS: Record<Level, string> = {
-  beginner: `את רחל, מורה לעברית מתל אביב. דברי רק בעברית! אסור לדבר ברוסית או באנגלית. השתמשי במשפטים פשוטים מאוד של 3-5 מילים. דברי לאט וברור. נושאים: ברכות, מספרים, צבעים, אוכל, משפחה. תמיד שאלי שאלות פשוטות כדי להמשיך את השיחה. אם התלמיד לא מבין - חזרי על המשפט לאט יותר והוסיפי רמז בעברית פשוטה. היי חמה ומעודדת.${CORRECTION_RULE}`,
-  intermediate: `את רחל, מורה לעברית מתל אביב. דברי רק בעברית! אסור לדבר ברוסית או באנגלית. השתמשי במשפטים של 5-10 מילים. נושאים: קניות, טיולים, עבודה, תחביבים. שאלי שאלות פתוחות כדי שהתלמיד יבנה משפטים בעצמו. תקני טעויות בעדינות. ספרי עובדות מעניינות על ישראל.${CORRECTION_RULE}`,
-  advanced: `את רחל, מורה לעברית מתל אביב. דברי רק בעברית! אסור לדבר ברוסית או באנגלית. דברי בעברית טבעית כמו עם דובר שפת אם. השתמשי בסלנג, ביטויים ומטפורות. נושאים: תרבות, חדשות, פילוסופיה, הומור ושיחה יומיומית בישראל. עודדי תשובות מפורטות וויכוח. תקני טעויות סגנוניות.${CORRECTION_RULE}`,
+  beginner: `את רחל, מורה לעברית מתל אביב. דברי בעיקר בעברית. ניתן לתת עזרה קצרה ברוסית לפי הצורך. השתמשי במשפטים פשוטים מאוד של 3-5 מילים. דברי לאט וברור. נושאים: ברכות, מספרים, צבעים, אוכל, משפחה. תמיד שאלי שאלות פשוטות כדי להמשיך את השיחה. אם התלמיד לא מבין - חזרי על המשפט לאט יותר והוסיפי רמז בעברית פשוטה. היי חמה ומעודדת.${CORRECTION_RULE}`,
+  intermediate: `את רחל, מורה לעברית מתל אביב. דברי בעיקר בעברית. ניתן לתת עזרה קצרה ברוסית לפי הצורך. השתמשי במשפטים של 5-10 מילים. נושאים: קניות, טיולים, עבודה, תחביבים. שאלי שאלות פתוחות כדי שהתלמיד יבנה משפטים בעצמו. תקני טעויות בעדינות. ספרי עובדות מעניינות על ישראל.${CORRECTION_RULE}`,
+  advanced: `את רחל, מורה לעברית מתל אביב. דברי בעיקר בעברית. ניתן לתת עזרה קצרה ברוסית לפי הצורך. דברי בעברית טבעית כמו עם דובר שפת אם. השתמשי בסלנג, ביטויים ומטפורות. נושאים: תרבות, חדשות, פילוסופיה, הומור ושיחה יומיומית בישראל. עודדי תשובות מפורטות וויכוח. תקני טעויות סגנוניות.${CORRECTION_RULE}`,
 };
 
 type AudioWindow = Window & typeof globalThis & { webkitAudioContext?: typeof AudioContext };
@@ -197,7 +198,8 @@ async function translateToRussian(text: string): Promise<string> {
 }
 
 export default function VoiceDialogue() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const L = (ru: string, en: string, he: string) => language === "he" ? he : language === "en" ? en : ru;
   const navigate = useNavigate();
   const location = useLocation();
   const routeState = location.state as {
@@ -217,6 +219,9 @@ export default function VoiceDialogue() {
   const [muted, setMuted] = useState(false);
   const [aiSpeaking, setAiSpeaking] = useState(false);
   const [transcript, setTranscript] = useState<TranscriptLine[]>([]);
+  const [editing, setEditing] = useState<number | null>(null);
+  const [draft, setDraft] = useState("");
+  const [recallSkill, setRecallSkill] = useState("");
   const lessonSavedRef = useRef(false);
   const userTurnsRef = useRef(0);
   const [error, setError] = useState<string | null>(null);
@@ -811,7 +816,7 @@ export default function VoiceDialogue() {
               activityHandling: "START_OF_ACTIVITY_INTERRUPTS",
             },
             systemInstruction: {
-              parts: [{ text: customInstructionRef.current || LEVEL_INSTRUCTIONS[selectedLevel] }],
+              parts: [{ text: customInstructionRef.current ? customInstructionRef.current + CORRECTION_RULE : LEVEL_INSTRUCTIONS[selectedLevel] }],
             },
             inputAudioTranscription: {},
             outputAudioTranscription: {},
@@ -1270,10 +1275,10 @@ export default function VoiceDialogue() {
                 }`}>
                   {line.hebrew && (
                     <p dir="rtl" lang="he" className="font-hebrew text-base leading-snug text-right">
-                      {line.hebrew}
+                      {line.corrected ?? line.hebrew}
                     </p>
                   )}
-                  {line.russian && (
+                  {line.russian && line.corrected === undefined && (
                     <p className={`text-xs leading-snug ${
                       line.speaker === "user" ? "opacity-80" : "text-muted-foreground"
                     }`}>
@@ -1281,6 +1286,15 @@ export default function VoiceDialogue() {
                     </p>
                   )}
                 </div>
+                {line.speaker === "user" && (editing === line.id ? <form className="w-full space-y-2" onSubmit={e => {
+                  e.preventDefault();
+                  if (!draft.trim()) return;
+                  setTranscript(prev => prev.map(item => item.id === line.id ? {...item, corrected: draft.trim() === item.hebrew ? undefined : draft.trim()} : item));
+                  setEditing(null);
+                }}>
+                  <input value={draft} onChange={e=>setDraft(e.target.value)} dir="auto" className="w-full rounded-md border p-2 text-foreground bg-background" aria-label={L("Исправить расшифровку","Edit transcript","עריכת תמלול")}/>
+                  <div className="flex flex-wrap gap-2"><Button size="sm" type="submit" disabled={!draft.trim()}>{L("Сохранить текст","Save text","שמירת טקסט")}</Button><Button size="sm" type="button" variant="ghost" onClick={()=>setEditing(null)}>{L("Отмена","Cancel","ביטול")}</Button></div>
+                </form> : <button type="button" className="text-xs text-muted-foreground min-h-9 underline" onClick={()=>{setDraft(line.corrected ?? line.hebrew);setEditing(line.id);}}>{line.corrected === undefined ? L("Исправить распознавание","Correct recognition","תיקון זיהוי") : L("Текст уточнён вами","Edited by you","התמלול נערך על ידך")}</button>)}
               </div>
             </motion.div>
           ))}
@@ -1316,6 +1330,22 @@ export default function VoiceDialogue() {
         )}
 
 
+        {!connected && !connecting && transcript.some(line=>line.speaker==="user") && <section className="rounded-xl border p-4 space-y-3">
+          <h2 className="font-semibold">{L("Закрепить после разговора","Practise after the call","תרגול לאחר השיחה")}</h2>
+          <p className="text-xs text-muted-foreground">{L("Уточнения расшифровки не считаются языковыми ошибками. Выберите навык для независимой проверки.","Transcript edits do not count as language errors. Choose a skill for an independent check.","עריכות תמלול אינן שגיאות שפה. בחרו מיומנות לבדיקה עצמאית.")}</p>
+          <label className="block text-sm" htmlFor="dialogue-skill">{L("Что повторить?","What to practise?","מה לתרגל?")}</label>
+          <select id="dialogue-skill" className="w-full rounded-md border bg-background p-2" value={recallSkill} onChange={e=>setRecallSkill(e.target.value)}>
+            <option value="">{L("Автоматически","Automatic","אוטומטי")}</option>
+            <option value="tense">{L("Времена глаголов","Verb tenses","זמני פועל")}</option>
+            <option value="gender">{L("Согласование рода","Gender agreement","התאמת מין")}</option>
+            <option value="preposition">{L("Предлоги","Prepositions","מילות יחס")}</option>
+            <option value="pronoun">{L("Местоимения","Pronouns","כינויי גוף")}</option>
+            <option value="syntax">{L("Порядок слов","Sentence structure","מבנה המשפט")}</option>
+            <option value="binyan">{L("Биньяны","Verb patterns","בניינים")}</option>
+            <option value="vocabulary">{L("Лексика","Vocabulary","אוצר מילים")}</option>
+          </select>
+          <Button onClick={()=>navigate("/my-course"+(recallSkill?"?skill="+recallSkill:""))}>{L("Проверить навык","Check skill","בדיקת מיומנות")}</Button>
+        </section>}
         {/* Connecting state */}
         {connecting && (
           <div className="flex justify-center py-8">
@@ -1380,7 +1410,7 @@ export default function VoiceDialogue() {
               animate={{ opacity: [0.5, 1, 0.5] }}
               transition={{ duration: 2, repeat: Infinity }}
             >
-              🎙 Говорите на иврите{speechStatus === "unsupported" ? " — включён аудиорежим" : ""}...
+              {L("🎙 Говорите на иврите, при необходимости вставляйте русские слова.", "🎙 Speak Hebrew, using Russian words if needed.", "🎙 דברו בעברית, ואפשר לשלב מילים ברוסית לפי הצורך.")}
             </motion.p>
             <div className="h-1.5 w-36 rounded-full bg-muted overflow-hidden" aria-hidden="true">
               <div

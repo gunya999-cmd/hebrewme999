@@ -22,6 +22,9 @@ interface Scenario {
   emoji: string;
   title: string;
   titleHe: string;
+  titleEn?: string;
+  descHe?: string;
+  descEn?: string;
   desc: string;
   level: Level;
   instruction: string;
@@ -34,56 +37,80 @@ const SCENARIOS: Scenario[] = [
   {
     id: "free", emoji: "💬", title: "Свободный разговор", titleHe: "שיחה חופשית",
     desc: "Просто поговори со мной на любую тему", level: "beginner",
-    instruction: `את רחל, מורה לעברית מתל אביב. דברי רק בעברית, פשוט וחם, משפטים קצרים. עודדי את התלמיד לדבר, שאלי שאלות פתוחות.${CORRECTION}`,
+    instruction: `את רחל, מורה לעברית מתל אביב. דברי בעיקר בעברית, פשוט וחם, משפטים קצרים. עודדי את התלמיד לדבר, שאלי שאלות פתוחות.${CORRECTION}`,
     greet: "ברכי אותי בקצרה ושאלי איך אני מרגיש היום.",
   },
   {
     id: "cafe", emoji: "☕", title: "В кафе", titleHe: "בבית קפה",
     desc: "Закажи кофе и поболтай с официанткой", level: "beginner",
-    instruction: `את מלצרית בבית קפה תל אביבי. דברי רק בעברית פשוטה. הציעי לתלמיד תפריט, שאלי מה הוא רוצה לשתות ולאכול, נהלי שיחה קלילה.${CORRECTION}`,
+    instruction: `את מלצרית בבית קפה תל אביבי. דברי בעיקר בעברית פשוטה. הציעי לתלמיד תפריט, שאלי מה הוא רוצה לשתות ולאכול, נהלי שיחה קלילה.${CORRECTION}`,
     greet: "ברכי את הלקוח לשלום, הציגי את עצמך כמלצרית ושאלי מה הוא רוצה להזמין.",
   },
   {
     id: "taxi", emoji: "🚕", title: "В такси", titleHe: "במונית",
     desc: "Объясни водителю, куда едешь", level: "beginner",
-    instruction: `את נהגת מונית בתל אביב. דברי רק בעברית פשוטה. שאלי לאן הלקוח רוצה לנסוע, דברי על התנועה ועל מזג האוויר.${CORRECTION}`,
+    instruction: `את נהגת מונית בתל אביב. דברי בעיקר בעברית פשוטה. שאלי לאן הלקוח רוצה לנסוע, דברי על התנועה ועל מזג האוויר.${CORRECTION}`,
     greet: "ברכי את הנוסע לשלום ושאלי לאן ניסע היום.",
   },
   {
     id: "market", emoji: "🛒", title: "На рынке", titleHe: "בשוק",
     desc: "Поторгуйся с продавцом на шуке", level: "intermediate",
-    instruction: `את מוכרת בשוק הכרמל. דברי רק בעברית, השתמשי בסלנג קל. הציעי פירות וירקות, נקבי במחירים, התמקחי קצת.${CORRECTION}`,
+    instruction: `את מוכרת בשוק הכרמל. דברי בעיקר בעברית, השתמשי בסלנג קל. הציעי פירות וירקות, נקבי במחירים, התמקחי קצת.${CORRECTION}`,
     greet: "קראי בקול חם «בואו, בואו!» ושאלי מה הלקוח רוצה היום.",
   },
   {
     id: "doctor", emoji: "🏥", title: "У врача", titleHe: "אצל הרופא",
     desc: "Расскажи, что болит", level: "intermediate",
-    instruction: `את רופאת משפחה בקופת חולים. דברי רק בעברית. שאלי מה כואב, כמה זמן, ותני המלצה פשוטה.${CORRECTION}`,
+    instruction: `את רופאת משפחה בקופת חולים. דברי בעיקר בעברית. שאלי מה כואב, כמה זמן, ותרגלי שאלות ותשובות על התסמינים בלבד, ללא אבחון או המלצות רפואיות.${CORRECTION}`,
     greet: "ברכי את המטופל ושאלי על מה הוא מתלונן היום.",
   },
   {
     id: "airport", emoji: "✈️", title: "В аэропорту", titleHe: "בנמל התעופה",
     desc: "Пройди паспортный контроль", level: "intermediate",
-    instruction: `את פקידת ביקורת דרכונים בנתב"ג. דברי רק בעברית, רשמית אך נעימה. שאלי על מטרת הביקור, משך השהייה ומקום מגורים.${CORRECTION}`,
+    instruction: `את פקידת ביקורת דרכונים בנתב"ג. דברי בעיקר בעברית, רשמית אך נעימה. שאלי על מטרת הביקור, משך השהייה ומקום מגורים.${CORRECTION}`,
     greet: "אמרי «שלום, דרכון בבקשה» ושאלי לאן התלמיד טס או מהיכן הגיע.",
   },
   {
     id: "friend", emoji: "🧑‍🤝‍🧑", title: "Встреча с другом", titleHe: "מפגש עם חבר",
     desc: "Поболтайте о выходных", level: "intermediate",
-    instruction: `את חברה ותיקה של התלמיד. דברי רק בעברית, סלנג ישראלי טבעי. שאלי איך עבר הסופ"ש, ספרי משהו על עצמך.${CORRECTION}`,
+    instruction: `את חברה ותיקה של התלמיד. דברי בעיקר בעברית, סלנג ישראלי טבעי. שאלי איך עבר הסופ"ש, ספרי משהו על עצמך.${CORRECTION}`,
     greet: "ברכי את החבר בחום «היי, מה נשמע?» ושאלי איך עבר הסופ\"ש.",
   },
   {
     id: "interview", emoji: "💼", title: "Собеседование", titleHe: "ראיון עבודה",
     desc: "Расскажи о себе работодателю", level: "advanced",
-    instruction: `את מנהלת משאבי אנוש בחברת הייטק. דברי רק בעברית, רשמית אך ידידותית. שאלי על ניסיון, חוזקות ומוטיבציה.${CORRECTION}`,
+    instruction: `את מנהלת משאבי אנוש בחברת הייטק. דברי בעיקר בעברית, רשמית אך ידידותית. שאלי על ניסיון, חוזקות ומוטיבציה.${CORRECTION}`,
     greet: "ברכי את המועמד, הציגי את עצמך וביקשי שיספר קצת על עצמו.",
   },
   {
     id: "news", emoji: "📰", title: "Новости и культура", titleHe: "חדשות ותרבות",
     desc: "Обсуди свежие темы Израиля", level: "advanced",
-    instruction: `את עיתונאית ישראלית. דברי רק בעברית מתקדמת, השתמשי בביטויים ובסלנג. הציעי נושא אקטואלי לדיון ושאלי דעה.${CORRECTION}`,
+    instruction: `את עיתונאית ישראלית. דברי בעיקר בעברית מתקדמת, השתמשי בביטויים ובסלנג. הציעי נושא אקטואלי לדיון ושאלי דעה.${CORRECTION}`,
     greet: "הציעי נושא אקטואלי לדיון בעברית ושאלי מה דעת התלמיד.",
+  },
+  {
+    id: "bank", emoji: "🏦", title: "В банке", titleHe: "בבנק", titleEn: "At the bank",
+    desc: "Уточни комиссию и срок перевода", descHe: "בררו את העמלה ואת מועד ההעברה", descEn: "Ask about a fee and transfer time", level: "intermediate",
+    instruction: `את פקידה בבנק בתרחיש דמיוני. תרגלי בירור עמלה וזמן העברה, אל תתני פרטים פיננסיים אמיתיים. בקשי מהתלמיד לנסח שאלה נוספת.${CORRECTION}`,
+    greet: "שלום, איך אפשר לעזור לך היום?",
+  },
+  {
+    id: "municipality", emoji: "🏛️", title: "В муниципалитете", titleHe: "בעירייה", titleEn: "At city hall",
+    desc: "Объясни, какой документ нужен", descHe: "הסבירו איזה מסמך דרוש", descEn: "Explain which document you need", level: "intermediate",
+    instruction: `את פקידה בעירייה בתרגיל שפה. התלמיד צריך לברר כיצד להגיש מסמך ולקבוע תור. אל תציגי הוראות מנהליות אמיתיות. הציגי אי-הבנה אחת כדי לתרגל הבהרה.${CORRECTION}`,
+    greet: "שלום, במה אוכל לעזור?",
+  },
+  {
+    id: "school", emoji: "🎒", title: "Разговор с учителем", titleHe: "שיחה עם המורה", titleEn: "Talking to a teacher",
+    desc: "Уточни задание и договорись о встрече", descHe: "בררו מה המשימה וקבעו פגישה", descEn: "Clarify an assignment and arrange a meeting", level: "intermediate",
+    instruction: `את מורה בבית ספר. הילד או ההורה מבקשים הבהרה על משימה וקביעת פגישה. שאלי על זמן פנוי ובקשי מהתלמיד לסכם את ההסכמה.${CORRECTION}`,
+    greet: "שלום, מה רצית לדעת על המשימה?",
+  },
+  {
+    id: "gym", emoji: "🏋️", title: "В спортзале", titleHe: "בחדר הכושר", titleEn: "At the gym",
+    desc: "Договорись заниматься по очереди", descHe: "תרגלו שימוש במכשיר לסירוגין", descEn: "Ask to share a machine", level: "beginner",
+    instruction: `את מתאמנת בחדר כושר. תרגלי ניסוח בקשה להשתמש במכשיר לסירוגין, לברר כמה סטים נשארו, ולהגיד תודה. דברי בקצרה.${CORRECTION}`,
+    greet: "היי, אתה רוצה להשתמש במכשיר?",
   },
 ];
 
@@ -96,6 +123,8 @@ export default function AITutor() {
     setProgress(reviewTerm(term, correct));
   };
 
+  const scenarioTitle = (s: Scenario) => language === "he" ? s.titleHe : language === "en" && s.titleEn ? s.titleEn : t(s.title);
+  const scenarioDesc = (s: Scenario) => language === "he" && s.descHe ? s.descHe : language === "en" && s.descEn ? s.descEn : t(s.desc);
   const start = (s: Scenario) => {
     navigate("/voice-dialogue", {
       state: {
@@ -103,7 +132,7 @@ export default function AITutor() {
         autoStart: true,
         customInstruction: s.instruction,
         customGreet: s.greet,
-        customTitle: `Ракель · ${t(s.title)}`,
+        customTitle: `${t("Ракель")} · ${scenarioTitle(s)}`,
       },
     });
   };
@@ -202,9 +231,9 @@ export default function AITutor() {
               <button type="button" key={s.id} onClick={() => start(s)} className="flex min-h-[115px] items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left transition hover:border-indigo-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-400/60">
                 <span aria-hidden="true" className="text-3xl leading-none">{s.emoji}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-extrabold">{t(s.title)}</span>
+                  <span className="block text-sm font-extrabold">{scenarioTitle(s)}</span>
                   <span dir="rtl" lang="he" className="mt-1 block text-sm font-medium text-indigo-700">{s.titleHe}</span>
-                  <span className="mt-1 block text-xs leading-relaxed text-slate-600">{t(s.desc)}</span>
+                  <span className="mt-1 block text-xs leading-relaxed text-slate-600">{scenarioDesc(s)}</span>
                 </span>
               </button>
             ))}

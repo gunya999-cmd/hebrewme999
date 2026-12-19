@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Brain, Mic, BookOpen, RotateCcw } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
@@ -8,9 +8,12 @@ export default function AdaptiveLearning() {
   const {language}=useLanguage();
   const L=(ru:string,en:string,he:string)=>({ru,en,he})[language];
   const navigate=useNavigate();
+  const [params]=useSearchParams();
+  const requested=params.get("skill");
+  const initialSkill=requested && Object.prototype.hasOwnProperty.call(SKILLS,requested) ? requested as Skill : undefined;
   const [learner,setLearner]=useState(readLearner);
-  const [skill,setSkill]=useState<Skill|undefined>();
-  const [task,setTask]=useState<Task|undefined>(()=>chooseTask(readLearner()));
+  const [skill,setSkill]=useState<Skill|undefined>(initialSkill);
+  const [task,setTask]=useState<Task|undefined>(()=>chooseTask(readLearner(),Date.now(),undefined,initialSkill));
   const [answer,setAnswer]=useState("");
   const [result,setResult]=useState<boolean|null>(null);
   const [saved,setSaved]=useState(true);

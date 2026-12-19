@@ -226,3 +226,14 @@ test("adaptive course records a target form and preserves it on reload",async({p
   await expect(page.getByRole("heading",{name:"הקורס שלי"})).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("dir","rtl");
 });
+
+test("post-call skill deep link and new Israeli scenarios are accessible",async({page})=>{
+  await page.goto("/my-course?skill=preposition");
+  await expect(page.getByLabel("Навык")).toHaveValue("preposition");
+  await expect(page.getByRole("heading",{name:/предлог/i})).toBeVisible();
+  await page.goto("/ai-tutor");
+  await expect(page.getByRole("button",{name:/В банке/})).toBeVisible();
+  await expect(page.getByRole("button",{name:/В муниципалитете/})).toBeVisible();
+  await page.getByRole("combobox",{name:"Язык приложения"}).selectOption("en");
+  await expect(page.getByRole("button",{name:/At the bank/})).toBeVisible();
+});
