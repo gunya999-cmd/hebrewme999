@@ -210,6 +210,7 @@ export default function VoiceDialogue() {
     customInstruction?: string;
     customGreet?: string;
     customTitle?: string;
+    practiceSkill?: string;
     lessonId?: string;
   } | null;
   const [level, setLevel] = useState<Level | null>(routeState?.level ?? null);
@@ -223,7 +224,7 @@ export default function VoiceDialogue() {
   const [transcript, setTranscript] = useState<TranscriptLine[]>([]);
   const [editing, setEditing] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
-  const [recallSkill, setRecallSkill] = useState("");
+  const [recallSkill, setRecallSkill] = useState(routeState?.practiceSkill || "");
   const lessonSavedRef = useRef(false);
   const userTurnsRef = useRef(0);
   const [error, setError] = useState<string | null>(null);
