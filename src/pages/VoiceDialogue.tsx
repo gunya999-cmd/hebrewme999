@@ -11,6 +11,7 @@ import { getSupabaseAuthHeaders, getSupabaseFunctionUrl, isSupabaseConfigured, S
 import { SpeechRateSelector } from "@/components/SpeechRateSelector";
 import { LESSONS } from "@/lib/miriamCurriculum";
 import { saveAttempt } from "@/lib/miriamProgress";
+import { reportRecognition } from "@/lib/adaptiveLearning";
 import { mergeTranscriptChunk } from "@/lib/realtimeTranscript";
 
 /* ── Types ── */
@@ -21,6 +22,7 @@ interface TranscriptLine {
   hebrew: string;
   russian: string;
   corrected?: string;
+  reviewed?: boolean;
 }
 
 const LEVELS: { id: Level; label: string; emoji: string; desc: string }[] = [
@@ -1286,6 +1288,7 @@ export default function VoiceDialogue() {
                     </p>
                   )}
                 </div>
+                {line.speaker === "user" && !line.reviewed && editing !== line.id && <div className="flex flex-wrap gap-2"><button type="button" className="text-xs underline min-h-9" onClick={()=>{if(reportRecognition(false))setTranscript(prev=>prev.map(item=>item.id===line.id?{...item,reviewed:true}:item));}}>{L("Распознано верно","Recognized correctly","זוהה נכון")}</button><button type="button" className="text-xs underline min-h-9" onClick={()=>{if(reportRecognition(true))setTranscript(prev=>prev.map(item=>item.id===line.id?{...item,reviewed:true}:item));}}>{L("Ошибка распознавания","Recognition error","שגיאת זיהוי")}</button></div>}
                 {line.speaker === "user" && (editing === line.id ? <form className="w-full space-y-2" onSubmit={e => {
                   e.preventDefault();
                   if (!draft.trim()) return;
