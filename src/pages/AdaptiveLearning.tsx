@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Brain, Mic, BookOpen, RotateCcw } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
-import { TASKS, SKILLS, chooseTask, emptyLearner, eraseLearner, isCorrect, persistLearner, readLearner, recordEvidence, skillEvidence, type Skill, type Task } from "@/lib/adaptiveLearning";
+import { TASKS, SKILLS, chooseTask, emptyLearner, eraseLearner, isCorrect, learningMetrics, persistLearner, readLearner, recordEvidence, skillEvidence, type Skill, type Task } from "@/lib/adaptiveLearning";
 export default function AdaptiveLearning() {
   const {language}=useLanguage();
   const L=(ru:string,en:string,he:string)=>({ru,en,he})[language];
@@ -20,6 +20,8 @@ export default function AdaptiveLearning() {
   const [reset,setReset]=useState(false);
   const [clock,setClock]=useState(Date.now());
   useEffect(()=>{const id=window.setInterval(()=>setClock(Date.now()),60000);return()=>window.clearInterval(id);},[]);
+  const metrics=learningMetrics(learner);
+  const ratio=(n:number,d:number)=>d ? n+"/"+d : L("Нет данных","No evidence","אין נתונים");
   const due=TASKS.filter(t=>learner.items[t.id]&&learner.items[t.id].dueAt<=clock).length;
   const advance=(preferred=skill,exclude=task?.id)=>{
     setTask(chooseTask(learner,Date.now(),exclude,preferred));setAnswer("");setResult(null);
@@ -49,7 +51,7 @@ export default function AdaptiveLearning() {
             <option value="">{L("Автоматический выбор","Automatic selection","בחירה אוטומטית")}</option>
             {Object.entries(SKILLS).map(([id,name])=><option key={id} value={id}>{name[language]}</option>)}
           </select>
-          {task?<><p className="text-xs text-slate-600">{SKILLS[task.skill][language]} · {task.mode==="production"?L("Самостоятельный ответ","Recall","שליפה עצמאית"):L("Узнавание","Recognition","זיהוי")}</p>
+          {task?<><p className="text-xs text-slate-600">{SKILLS[task.skill][language]} · {task.transfer ? L("Новый контекст","Transfer task","הקשר חדש") + " · " : ""}{task.mode==="production"?L("Самостоятельный ответ","Recall","שליפה עצמאית"):L("Узнавание","Recognition","זיהוי")}</p>
             <h2 className="font-bold text-lg mt-3">{task.prompt[language]}</h2>
             <p dir="rtl" lang="he" className="my-4 rounded-xl bg-indigo-50 p-4 text-xl text-center font-hebrew">{task.context}</p>
             <form onSubmit={e=>{e.preventDefault();check();}}>
@@ -67,7 +69,15 @@ export default function AdaptiveLearning() {
         </section>
         <section className="rounded-3xl border bg-white p-5">
           <h2 className="text-lg font-bold mb-3">{L("Доказательства знаний","Learning evidence","עדויות ללמידה")}</h2>
-          <div className="space-y-3">{(Object.keys(SKILLS) as Skill[]).map(id=>{
+          <div className="mb-4 rounded-xl bg-slate-50 p-3 space-y-2 text-sm">
+            <p>{L("Самостоятельные ответы","Recall matches","שליפה עצמאית")}: <strong>{ratio(metrics.production.correct,metrics.production.attempts)}</strong></p>
+            <p>{L("Узнавание","Recognition matches","זיהוי")}: <strong>{ratio(metrics.recognition.correct,metrics.recognition.attempts)}</strong></p>
+            <p>{L("Новый контекст, первая попытка","Transfer, first attempt","הקשר חדש, ניסיון ראשון")}: <strong>{ratio(metrics.transfer.first,metrics.transfer.firstCount)}</strong></p>
+            <p>{L("Проверки через день и позже","Delayed success (≥1 day)","הצלחה אחרי יום לפחות")}: <strong>{ratio(metrics.all.delayed,metrics.all.delayedCount)}</strong></p>
+            <p>{L("Повторные несовпадения после ошибки","Repeated misses after a miss","אי התאמות חוזרות")}: <strong>{ratio(metrics.all.recurring,metrics.all.repeatCount)}</strong></p>
+            <p>{L("Ошибки распознавания по вашей проверке","Recognition errors you reported","שגיאות זיהוי לפי בדיקתך")}: <strong>{ratio(learner.recognitionReports?.misses||0,learner.recognitionReports?.reviewed||0)}</strong></p>
+            <p className="text-xs text-slate-600">{L("Новые показатели считаются с момента обновления. Не являются оценкой уровня или произношения.","New metrics are tracked from this update, not a proficiency or pronunciation rating.","המדדים החדשים נספרים מהעדכון ואינם דירוג רמה או הגייה.")}</p>
+          </div><div className="space-y-3">{(Object.keys(SKILLS) as Skill[]).map(id=>{
             const e=skillEvidence(learner,id);
             return <div key={id} className="border-b pb-2"><div className="flex justify-between gap-2"><strong className="text-sm">{SKILLS[id][language]}</strong><span className="text-xs text-slate-500">{e.total===0?L("Не проверяется","Not assessed","לא נבדק"):e.tested===0?L("Нет данных","No evidence","אין נתונים"):e.tested+"/"+e.total}</span></div>
               {e.attempts>0&&<p className="text-xs mt-1">{L("Совпадений","Matches","התאמות")}: {e.correct}/{e.attempts} · {L("Успех после ≥1 дня","Correct after ≥1 day","הצלחה לאחר יום לפחות")}: {e.delayed}</p>}

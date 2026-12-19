@@ -2,7 +2,7 @@
 export type Skill = "tense" | "gender" | "preposition" | "pronoun" | "syntax" | "binyan" | "vocabulary" | "listening";
 export type Locale = "ru" | "en" | "he";
 export type Localized = Record<Locale, string>;
-export type Task = { id: string; skill: Skill; mode: "production" | "recognition"; prompt: Localized; context: string; answers: string[]; choices?: string[]; explanation: Localized; route: string };
+export type Task = { id: string; skill: Skill; mode: "production" | "recognition"; prompt: Localized; context: string; answers: string[]; choices?: string[]; explanation: Localized; route: string; transfer?: boolean };
 export const SKILLS: Record<Skill, Localized> = {
   tense: {ru:"Времена глаголов",en:"Verb tenses",he:"זמני פועל"},
   gender: {ru:"Согласование рода",en:"Gender agreement",he:"התאמת מין"},
@@ -29,11 +29,18 @@ export const TASKS: Task[] = [
   {id:"pattern-wear",skill:"binyan",mode:"recognition",prompt:L("Определите биньян להתלבש.","Identify the pattern of להתלבש.","לאיזה בניין שייך להתלבש?"),context:"להתלבש",answers:["התפעל"],choices:["נפעל","פיעל","התפעל"],explanation:L("להתלבש относится к התפעל.","להתלבש is Hitpa'el.","להתלבש שייך לבניין התפעל."),route:"/games/guess-binyan"},
   {id:"appointment",skill:"vocabulary",mode:"production",prompt:L("Заполните: я хочу записаться на приём.","Complete: I want to book an appointment.","השלימו את המילה המתאימה לקביעת פגישה במרפאה."),context:"אני רוצה לקבוע ___.",answers:["תור"],explanation:L("לקבוע תור — записаться на приём.","לקבוע תור means to book an appointment.","קובעים תור במרפאה."),route:"/street-talk"},
   {id:"price",skill:"vocabulary",mode:"production",prompt:L("Сколько это стоит?","How much does this cost?","השלימו את השאלה על המחיר."),context:"כמה זה ___?",answers:["עולה"],explanation:L("כמה זה עולה? — сколько это стоит?","כמה זה עולה? asks the price.","כמה זה עולה? שאלה על המחיר."),route:"/street-talk"},
+  {id:"transfer-past",skill:"tense",mode:"production",transfer:true,prompt:L("На прошлой неделе я написал письмо. Вставьте глагол לכתוב.","Last week I wrote a letter. Fill לכתוב.","השלימו את הפועל לכתוב בעבר."),context:"בשבוע שעבר ___ מכתב.",answers:["כתבתי"],explanation:L("Первое лицо прошедшего времени: כתבתי.","First person past: כתבתי.","גוף ראשון בעבר: כתבתי."),route:"/dictionary"},
+  {id:"transfer-gender",skill:"gender",mode:"production",transfer:true,prompt:L("Она читает книгу. Вставьте читать.","She reads a book. Fill 'reads'.","השלימו את הפועל לקרוא בנקבה."),context:"היא ___ ספר.",answers:["קוראת"],explanation:L("Женский род: קוראת.","Feminine present: קוראת.","נקבה בהווה: קוראת."),route:"/games/guess-form"},
+  {id:"transfer-prep",skill:"preposition",mode:"production",transfer:true,prompt:L("Он разговаривает с соседом. Вставьте предлог.","He is talking with the neighbour. Fill the preposition.","השלימו את מילת היחס לפני השכן."),context:"הוא מדבר ___ השכן.",answers:["עם"],explanation:L("לדבר עם — говорить с.","לדבר עם — talk with.","מדברים עם מישהו."),route:"/prepositions"},
+  {id:"transfer-pronoun",skill:"pronoun",mode:"production",transfer:true,prompt:L("Это её телефон.","This is her phone.","השלימו: הטלפון שייך לה."),context:"זה הטלפון ___.",answers:["שלה"],explanation:L("שלה — её.","שלה — hers.","שלה מציין שייכות לאישה."),route:"/pronoun-forms"},
+  {id:"transfer-syntax",skill:"syntax",mode:"production",transfer:true,prompt:L("Я открыл дверь. Вставьте показатель определённого дополнения.","I opened the door. Fill the definite object marker.","השלימו את מילת היחס לפני מושא מיודע."),context:"פתחתי ___ הדלת.",answers:["את"],explanation:L("Перед определённым дополнением: את.","Before a definite direct object: את.","לפני מושא ישיר מיודע: את."),route:"/prepositions"},
+  {id:"transfer-binyan",skill:"binyan",mode:"production",transfer:true,prompt:L("Напишите название биньяна глагола לספר.","Write the name of the verb pattern of לספר.","כתבו את שם הבניין של לספר."),context:"לספר",answers:["פיעל"],explanation:L("לספר — пиэль (פיעל).","לספר — Pi'el.","לספר שייך לפיעל."),route:"/games/guess-binyan"},
+  {id:"transfer-vocab",skill:"vocabulary",mode:"production",transfer:true,prompt:L("У меня назначен приём на завтра. Вставьте слово приём.","I have an appointment tomorrow. Fill 'appointment'.","השלימו את המילה המתאימה לפגישה במרפאה."),context:"יש לי ___ למחר.",answers:["תור"],explanation:L("יש לי תור — у меня запись на приём.","יש לי תור means I have an appointment.","תור הוא מועד שנקבע מראש."),route:"/street-talk"},
 ];
 const DAY = 86_400_000;
 export const LEARNER_STORAGE_KEY = "hebrew999.adaptive.v1";
-export type Evidence = { attempts:number; correct:number; consecutive:number; lastAt:number; dueAt:number; delayedCorrect:number };
-export type Learner = { version:1; items:Record<string,Evidence> };
+export type Evidence = { attempts:number; correct:number; consecutive:number; lastAt:number; dueAt:number; delayedCorrect:number; firstPass?:boolean; delayedAttempts?:number; delayedPassTracked?:number; repeatAfterMiss?:number; recurringMiss?:number; lastPass?:boolean };
+export type Learner = { version:1; items:Record<string,Evidence>; recognitionReports?:{reviewed:number;misses:number} };
 export function emptyLearner(): Learner { return {version:1,items:{}}; }
 export function readLearner(): Learner {
   try {
@@ -45,7 +52,9 @@ export function readLearner(): Learner {
       if (e && ["attempts","correct","consecutive","lastAt","dueAt","delayedCorrect"].every(k => Number.isFinite(e[k]) && e[k]>=0)
         && e.correct<=e.attempts && e.consecutive<=e.correct && e.delayedCorrect<=e.correct) items[task.id]=e;
     }
-    return {version:1,items};
+    const rr=raw.recognitionReports;
+    const recognitionReports=rr && Number.isInteger(rr.reviewed) && Number.isInteger(rr.misses) && rr.misses>=0 && rr.reviewed>=rr.misses ? {reviewed:rr.reviewed,misses:rr.misses}:undefined;
+    return recognitionReports ? {version:1,items,recognitionReports} : {version:1,items};
   } catch { return emptyLearner(); }
 }
 export function persistLearner(learner:Learner): boolean {
@@ -64,11 +73,19 @@ export function recordEvidence(learner:Learner, task:Task, pass:boolean, now=Dat
   const old=learner.items[task.id];
   const consecutive=pass?(old?.consecutive||0)+1:0;
   const intervals=[1,3,7,14,30,60];
-  const delayed=pass&&!!old&&now-old.lastAt>=DAY;
+  const delayedAttempt=!!old&&now-old.lastAt>=DAY;
+  const delayed=pass&&delayedAttempt;
+  const afterMiss=old?.lastPass===false;
   const evidence:Evidence={
     attempts:(old?.attempts||0)+1,correct:(old?.correct||0)+(pass?1:0),
     consecutive,lastAt:now,dueAt:now+(pass?intervals[Math.min(consecutive-1,intervals.length-1)]*DAY:10*60_000),
-    delayedCorrect:(old?.delayedCorrect||0)+(delayed?1:0)
+    delayedCorrect:(old?.delayedCorrect||0)+(delayed?1:0),
+    firstPass:old ? old.firstPass : pass,
+    lastPass:pass,
+    delayedAttempts:(old?.delayedAttempts||0)+(delayedAttempt?1:0),
+    delayedPassTracked:(old?.delayedPassTracked||0)+(delayed?1:0),
+    repeatAfterMiss:(old?.repeatAfterMiss||0)+(afterMiss?1:0),
+    recurringMiss:(old?.recurringMiss||0)+(afterMiss&&!pass?1:0)
   };
   return {...learner,items:{...learner.items,[task.id]:evidence}};
 }
@@ -79,11 +96,28 @@ export function chooseTask(learner:Learner,now=Date.now(),exclude?:string,prefer
   if(due.length)return due[0];
   const unseen=available.filter(t=>!learner.items[t.id]);
   // First sample every skill, then choose its other context (transfer).
-  return unseen.sort((a,b)=>available.filter(t=>t.skill===a.skill&&learner.items[t.id]).length-available.filter(t=>t.skill===b.skill&&learner.items[t.id]).length)[0];
+  return unseen.filter(t=>!t.transfer||TASKS.filter(base=>base.skill===t.skill&&!base.transfer).every(base=>learner.items[base.id])).sort((a,b)=>available.filter(t=>t.skill===a.skill&&learner.items[t.id]).length-available.filter(t=>t.skill===b.skill&&learner.items[t.id]).length)[0];
 }
 export function skillEvidence(learner:Learner,skill:Skill) {
   const tasks=TASKS.filter(t=>t.skill===skill), seen=tasks.filter(t=>learner.items[t.id]);
   return {tested:seen.length,total:tasks.length,attempts:seen.reduce((n,t)=>n+learner.items[t.id].attempts,0),
     correct:seen.reduce((n,t)=>n+learner.items[t.id].correct,0),delayed:seen.reduce((n,t)=>n+learner.items[t.id].delayedCorrect,0),
     due:seen.filter(t=>learner.items[t.id].dueAt<=Date.now()).length};
+}
+
+export function learningMetrics(learner:Learner) {
+  const aggregate=(tasks:Task[])=>tasks.reduce((acc,t)=>{
+    const e=learner.items[t.id]; if(!e)return acc;
+    return {attempts:acc.attempts+e.attempts,correct:acc.correct+e.correct,
+      first:acc.first+(e.firstPass===true?1:0),firstCount:acc.firstCount+(typeof e.firstPass==="boolean"?1:0),
+      delayed:acc.delayed+(e.delayedPassTracked||0),delayedCount:acc.delayedCount+(e.delayedAttempts||0),
+      recurring:acc.recurring+(e.recurringMiss||0),repeatCount:acc.repeatCount+(e.repeatAfterMiss||0)};
+  },{attempts:0,correct:0,first:0,firstCount:0,delayed:0,delayedCount:0,recurring:0,repeatCount:0});
+  return {production:aggregate(TASKS.filter(t=>t.mode==="production")),recognition:aggregate(TASKS.filter(t=>t.mode==="recognition")),transfer:aggregate(TASKS.filter(t=>t.transfer)),all:aggregate(TASKS)};
+}
+
+export function reportRecognition(missed:boolean):boolean {
+  const learner=readLearner();
+  const prior=learner.recognitionReports||{reviewed:0,misses:0};
+  return persistLearner({...learner,recognitionReports:{reviewed:prior.reviewed+1,misses:prior.misses+(missed?1:0)}});
 }

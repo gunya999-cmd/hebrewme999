@@ -1,5 +1,5 @@
 import { describe,it,expect,beforeEach } from "vitest";
-import { TASKS, emptyLearner, chooseTask, recordEvidence, isCorrect, readLearner, persistLearner, eraseLearner, LEARNER_STORAGE_KEY, normalizeAnswer } from "@/lib/adaptiveLearning";
+import { TASKS, emptyLearner, chooseTask, recordEvidence, isCorrect, readLearner, persistLearner, eraseLearner, LEARNER_STORAGE_KEY, normalizeAnswer, learningMetrics } from "@/lib/adaptiveLearning";
 const DAY=86400000;
 describe("adaptive practice evidence",()=>{
  beforeEach(()=>localStorage.clear());
@@ -34,5 +34,22 @@ describe("adaptive practice evidence",()=>{
    expect(localStorage.getItem("miriam-learning-v1")).toBe("legacy");
    localStorage.setItem(LEARNER_STORAGE_KEY,"not JSON");
    expect(readLearner()).toEqual(emptyLearner());
+ });
+ it("separates transfer, delayed and recurrent misses from total attempts",()=>{
+   const base=TASKS.filter(t=>t.skill==="tense"&&!t.transfer);
+   let l=emptyLearner();
+   for(const t of base) l=recordEvidence(l,t,true,0);
+   const transfer=chooseTask(l,1,undefined,"tense")!;
+   expect(transfer.transfer).toBe(true);
+   l=recordEvidence(l,transfer,false,1);
+   l=recordEvidence(l,transfer,false,600001);
+   l=recordEvidence(l,transfer,true,DAY+600001);
+   const m=learningMetrics(l);
+   expect(m.transfer.firstCount).toBe(1);
+   expect(m.transfer.first).toBe(0);
+   expect(m.all.delayed).toBe(1);
+   expect(m.all.delayedCount).toBe(1);
+   expect(m.all.recurring).toBe(1);
+   expect(m.all.repeatCount).toBe(2);
  });
 });
