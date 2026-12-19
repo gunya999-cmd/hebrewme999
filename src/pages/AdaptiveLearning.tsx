@@ -44,6 +44,16 @@ export default function AdaptiveLearning() {
   const advance=(preferred=skill,exclude=task?.id)=>{
     setTask(chooseTask(learner,Date.now(),exclude,preferred,!!voice));setAnswer("");setResult(null);
   };
+  const voicePractice=()=>{
+    const target=task?.skill||skill;
+    if(!target){navigate("/ai-tutor");return;}
+    const label=SKILLS[target][language];
+    navigate("/voice-dialogue",{state:{
+      level:"beginner",practiceSkill:target,customTitle:L("Ракель","Rachel","רחל")+" · "+label,
+      customInstruction:`את רחל, מורה לעברית. נושא התרגול: ${SKILLS[target].he}. נהל שיחה קצרה בסיטואציה יומיומית, בקשי מהלומד לענות באופן עצמאי ולהשתמש במיומנות זו. תני רמז אם צריך, ואז בקשי משפט חדש בהקשר שונה. אל תתני ציון לרמת השפה או להגייה בלי ראיה.`,
+      customGreet:`הציגי בקצרה את נושא התרגול ${SKILLS[target].he} ושאלי שאלה אחת פשוטה.`,
+    }});
+  };
   function check() {
     if(!task||!answer.trim()||result!==null||(task.audioText&&!heard))return;
     const pass=isCorrect(task,answer,language);
@@ -83,7 +93,7 @@ export default function AdaptiveLearning() {
                   <div className="mt-4 flex flex-wrap gap-2"><Button type="button" onClick={()=>advance()}>{L("Следующее задание","Next task","המשימה הבאה")}</Button><Button type="button" variant="outline" onClick={()=>navigate(task.route)}><BookOpen className="w-4 h-4 mr-1"/>{L("Разобрать тему","Review topic","חזרה על הנושא")}</Button></div>
                 </div>}
             </form></>:<div><h2 className="font-bold text-lg">{L("На сегодня всё","Nothing due in this selection","אין כרגע משימות לחזרה")}</h2>{skill==="listening"&&!voice&&<p className="mt-2 text-sm">{L("На устройстве нет доступного локального голоса иврита. Оценка не проводится.","No local Hebrew voice is available; listening is not scored.","אין קול עברי מקומי זמין; לא נרשמת הערכה.")}</p>}<p className="mt-2 text-sm">{L("Можно выбрать другой навык или вернуться позже.","Choose another skill or return later.","אפשר לבחור מיומנות אחרת או לחזור מאוחר יותר.")}</p><Button className="mt-4" onClick={()=>{setSkill(undefined);setTask(chooseTask(learner,Date.now(),undefined,undefined,!!voice));setAnswer("");setResult(null);}}>{L("Все навыки","All skills","כל המיומנויות")}</Button></div>}
-          <Button className="mt-6 w-full" variant="outline" onClick={()=>navigate("/ai-tutor")}><Mic className="w-4 h-4 mr-2"/>{L("Применить в разговоре с Ракель","Practise with Rachel","לתרגל בשיחה עם רחל")}</Button>
+          <Button className="mt-6 w-full" variant="outline" onClick={voicePractice}><Mic className="w-4 h-4 mr-2"/>{L("Применить в разговоре с Ракель","Practise with Rachel","לתרגל בשיחה עם רחל")}</Button>
         </section>
         <section className="rounded-3xl border bg-white p-5">
           <h2 className="text-lg font-bold mb-3">{L("Доказательства знаний","Learning evidence","עדויות ללמידה")}</h2>
