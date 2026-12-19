@@ -1166,7 +1166,7 @@ export default function VoiceDialogue() {
             <h2 className="text-xl font-bold text-foreground">{t("Ракель")}</h2>
             <p className="text-sm text-muted-foreground mt-1">{t("Голосовой диалог на иврите в реальном времени")}</p>
             <p className="text-xs text-muted-foreground mt-2 max-w-xs">
-              {t("Говорите с Ракель голосом только на иврите. Можно перебивать в любой момент. Перевод на русский появляется в текстовом окне.")}
+              {L("Говорите на иврите. Если не хватает слова, попробуйте вставить русское. Расшифровку можно исправить; распознавание смешанной речи зависит от голосового сервиса.","Speak Hebrew, inserting a Russian word when needed. Edit the transcript if needed; mixed-language recognition depends on the voice service.","דברו בעברית. אם חסרה מילה, אפשר לנסות לשלב מילה ברוסית. ניתן לערוך את התמלול; הזיהוי תלוי בשירות הקולי.")}
             </p>
           </div>
           <div className="w-full max-w-sm space-y-3">
