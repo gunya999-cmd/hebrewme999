@@ -10,6 +10,7 @@ import BottomNav from "@/components/BottomNav";
 import ErrorBoundary from "@/components/ErrorBoundary";
 
 const Home = lazy(() => import("@/pages/Home"));
+const AdaptiveLearning = lazy(() => import("@/pages/AdaptiveLearning"));
 const Dictionary = lazy(() => import("@/pages/Dictionary"));
 const VerbDetail = lazy(() => import("@/pages/VerbDetail"));
 const Games = lazy(() => import("@/pages/Games"));
@@ -66,6 +67,7 @@ const App = () => (
                 <Suspense fallback={<AppFallback />}>
                   <Routes>
                     <Route path="/" element={<Home />} />
+                    <Route path="/my-course" element={<AdaptiveLearning />} />
                     <Route path="/dictionary" element={<Dictionary />} />
                     <Route path="/verb/:id" element={<VerbDetail />} />
                     <Route path="/games" element={<Games />} />
